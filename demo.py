@@ -20,8 +20,10 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 ROWS = 100_000        # vectors in part B
+TOPICS = 20        # the vectors form this many groups, like texts about the same topic
+NOISE = 1.5           # how far a vector may sit from the centre of its group
 DIMENSIONS = 256
-QUERIES = 5           # searches per measurement; the table shows the average
+QUERIES = 20          # searches per measurement; the table shows the average
 TOP = 10
 
 
@@ -72,9 +74,18 @@ def search(query_id: int, ef_search: int | None) -> tuple[list[str], float, str]
                 LIMIT {TOP}"""
     ids = psql(f"{setting} {query};")
     plan = json.loads("".join(psql(f"{setting} EXPLAIN (ANALYZE, FORMAT JSON) {query};")))[0]
-    text = json.dumps(plan["Plan"])
-    how = "index scan" if "Index Scan" in text else "full scan"
-    return ids, plan["Execution Time"], how
+    return ids, plan["Execution Time"], how_items_was_read(plan["Plan"])
+
+
+def how_items_was_read(node: dict) -> str:
+    """Walk the query plan and report how Postgres read the big table."""
+    if node.get("Relation Name") == "items":
+        return "index scan" if "Index" in node["Node Type"] else "full scan"
+    for child in node.get("Plans", []):
+        found = how_items_was_read(child)
+        if found:
+            return found
+    return ""
 
 
 def measure(ef_search: int | None, exact: dict[int, list[str]] | None):
@@ -92,15 +103,25 @@ def measure(ef_search: int | None, exact: dict[int, list[str]] | None):
 
 def part_b() -> None:
     print(f"PART B: {ROWS:,} vectors of {DIMENSIONS} numbers, top {TOP}, average of {QUERIES} searches\n")
-    random_vector = (f"(SELECT array_agg(random() * 2 - 1) FROM generate_series(1, {DIMENSIONS}) "
-                     "WHERE g = g)::vector")
+    # Real embeddings are not spread evenly: texts about the same topic sit close together.
+    # So the test data is built the same way: TOPICS random "topic centres", and every
+    # vector is one centre plus a little noise.
+    def random_vector(spread: float) -> str:
+        return (f"(SELECT array_agg((random() * 2 - 1) * {spread}) "
+                f"FROM generate_series(1, {DIMENSIONS}) WHERE g = g)::vector")
+
+    def near_a_topic() -> str:
+        return (f"(SELECT embedding FROM topics WHERE id = 1 + g % {TOPICS}) + {random_vector(NOISE)}")
+
     print("  filling the table ...", flush=True)
     psql(f"""
-        DROP TABLE IF EXISTS items; DROP TABLE IF EXISTS queries;
+        DROP TABLE IF EXISTS items; DROP TABLE IF EXISTS queries; DROP TABLE IF EXISTS topics;
+        CREATE TABLE topics (id serial PRIMARY KEY, embedding vector({DIMENSIONS}));
+        INSERT INTO topics (embedding) SELECT {random_vector(1.0)} FROM generate_series(1, {TOPICS}) g;
         CREATE TABLE items (id serial PRIMARY KEY, embedding vector({DIMENSIONS}));
-        INSERT INTO items (embedding) SELECT {random_vector} FROM generate_series(1, {ROWS}) g;
+        INSERT INTO items (embedding) SELECT {near_a_topic()} FROM generate_series(1, {ROWS}) g;
         CREATE TABLE queries (id serial PRIMARY KEY, embedding vector({DIMENSIONS}));
-        INSERT INTO queries (embedding) SELECT {random_vector} FROM generate_series(1, {QUERIES}) g;
+        INSERT INTO queries (embedding) SELECT {near_a_topic()} FROM generate_series(1, {QUERIES}) g;
         ANALYZE items;
     """)
 

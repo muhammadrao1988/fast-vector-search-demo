@@ -1,7 +1,8 @@
-# Postgres with the pgvector extension. Data is thrown away when you run "docker compose down -v".
+# Postgres with the pgvector extension (built from the Dockerfile next to this file). Data is thrown away when you run "docker compose down -v".
 services:
   db:
-    image: pgvector/pgvector:pg17
+    build: .
+    image: fast-vector-search-demo-db
     environment:
       POSTGRES_PASSWORD: demo-only-local   # a throwaway local database, not a real secret
       POSTGRES_DB: demo
