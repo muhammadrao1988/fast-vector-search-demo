@@ -14,6 +14,8 @@ index** is a map that links each item to its close neighbours, so a search
 visits only a small part. That is much faster, but the result is "almost
 exact". The share of the true best results it finds is called **recall**.
 
+**Want to understand every step?** Read [HOW-IT-WORKS.md](HOW-IT-WORKS.md): it follows one question from text to answer.
+
 ## What the demo does
 
 It uses Postgres with the pgvector extension, as in the post.
