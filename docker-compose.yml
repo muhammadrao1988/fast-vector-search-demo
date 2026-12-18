@@ -1,0 +1,12 @@
+# Postgres with the pgvector extension. Data is thrown away when you run "docker compose down -v".
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: demo-only-local   # a throwaway local database, not a real secret
+      POSTGRES_DB: demo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

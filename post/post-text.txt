@@ -1,0 +1,23 @@
+Your vector database holds 100 million embeddings.
+A user asks one question.
+How do you find the best matches in milliseconds?
+
+Comparing the question with all 100 million takes seconds. No user waits that long.
+
+The fix is simple to say: do not check everything.
+
+You build an index once. It links each item to its close neighbours. A search follows these links and checks only a few thousand items, not 100 million.
+
+This is called approximate nearest neighbour search. HNSW is the best-known index of this kind.
+
+But "fast" has a price: the result is almost exact, not exact. So one number matters more than speed: recall. Of the true best results, how many did you really find?
+
+In the slides:
+→ the problem
+→ the answer, with a simple picture
+→ how you do it in Postgres with pgvector, 3 real commands
+→ the result, and what it costs in memory
+
+Which do you tune first in your system: speed or recall?
+
+#RAG #VectorSearch #AI #LLM #SoftwareEngineering
