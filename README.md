@@ -74,6 +74,14 @@ SET hnsw.ef_search = 100;   -- default 40
 
 ## Run it yourself
 
+**The easy way, one command:**
+
+```
+./run.sh
+```
+
+It starts what is needed, runs the demo and cleans up. The steps below do the same by hand.
+
 You need Docker. You need no key and no Python packages.
 
 ```
